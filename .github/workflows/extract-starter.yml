@@ -1,0 +1,27 @@
+name: Extract Flutter starter
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract starter into repository root
+        run: |
+          unzip -o pakeeza-menu-maker-starter.zip -d /tmp/pakeeza-starter
+          cp -a /tmp/pakeeza-starter/pakeeza-menu-maker/. .
+          rm pakeeza-menu-maker-starter.zip
+      - name: Commit Flutter project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract Flutter starter project into repository root"
+          git push
