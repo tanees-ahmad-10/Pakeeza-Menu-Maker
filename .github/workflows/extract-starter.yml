@@ -16,12 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
       - name: Extract starter into repository root
         run: |
+          git fetch origin main
           unzip -o pakeeza-menu-maker-starter.zip -d /tmp/pakeeza-starter
           cp -a /tmp/pakeeza-starter/pakeeza-menu-maker/. .
+          git show origin/main:README.md > README.md
           rm pakeeza-menu-maker-starter.zip
-          # The GitHub Actions token cannot push workflow files without the separate workflows permission.
+          # Install the Android build workflow separately through the GitHub app.
           rm -f .github/workflows/android-build.yml
       - name: Commit Flutter project
         run: |
@@ -29,4 +32,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "Extract Flutter starter project into repository root"
+          git pull --rebase origin main
           git push
