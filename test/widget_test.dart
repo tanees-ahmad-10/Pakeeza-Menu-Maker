@@ -18,5 +18,11 @@ void main() {
     expect(find.text('Menu Maker'), findsOneWidget);
     expect(find.text('Ready when you are.'), findsOneWidget);
     expect(find.text('Create today’s menu'), findsOneWidget);
+
+    // Let Drift finish cancelling the dashboard's watched query before teardown.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    await database.close();
+    await tester.pump(const Duration(milliseconds: 1));
   });
 }
