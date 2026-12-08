@@ -1,4 +1,4 @@
-import 'dart:ui' show TextDirection;
+import 'dart:ui' as ui;
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +96,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                       child: ListTile(
                         leading: CircleAvatar(child: Icon(_dishIcon(dish.iconIndex))),
                         title: Text(dish.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: dish.urduName == null || dish.urduName!.isEmpty ? null : Text(dish.urduName!, textDirection: TextDirection.rtl),
+                        subtitle: dish.urduName == null || dish.urduName!.isEmpty ? null : Text(dish.urduName!, textDirection: ui.TextDirection.rtl),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('Rs ${dish.defaultPrice}', style: const TextStyle(fontWeight: FontWeight.w800)),
                           PopupMenuButton<String>(
@@ -149,7 +149,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                 const SizedBox(height: 18),
                 TextFormField(controller: name, autofocus: true, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Dish name *', prefixIcon: Icon(Icons.restaurant)), validator: (value) => value == null || value.trim().isEmpty ? 'Enter a dish name' : null),
                 const SizedBox(height: 12),
-                TextFormField(controller: urdu, textDirection: TextDirection.rtl, decoration: const InputDecoration(labelText: 'Urdu name (optional)', prefixIcon: Icon(Icons.translate))),
+                TextFormField(controller: urdu, textDirection: ui.TextDirection.rtl, decoration: const InputDecoration(labelText: 'Urdu name (optional)', prefixIcon: Icon(Icons.translate))),
                 const SizedBox(height: 12),
                 TextFormField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Default price (PKR)', prefixText: 'Rs '), validator: (value) {
                   final parsed = int.tryParse(value ?? '');
