@@ -29,7 +29,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
     final db = ref.read(appDatabaseProvider);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final existing = await (db.select(db.dailyMenus)..where((table) => table.menuDate.equalsValue(today))..limit(1)).get();
+    final existing = await (db.select(db.dailyMenus)..where((table) => table.menuDate.equals(today))..limit(1)).get();
     final menuId = existing.isNotEmpty
         ? existing.first.id
         : await db.into(db.dailyMenus).insert(DailyMenusCompanion.insert(menuDate: today));
@@ -167,7 +167,9 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
 
   Future<void> _removeDish(int dishId) async {
     final db = ref.read(appDatabaseProvider);
-    await (db.delete(db.dailyMenuItems)..where((table) => table.menuId.equals(_menuId!) & table.dishId.equals(dishId))).go();
+    final matching = await (db.select(db.dailyMenuItems)..where((table) => table.menuId.equals(_menuId!))).get();
+    final item = matching.where((entry) => entry.dishId == dishId).firstOrNull;
+    if (item != null) await (db.delete(db.dailyMenuItems)..where((table) => table.id.equals(item.id))).go();
   }
 
   Future<void> _selectAll(List<Dish> dishes, Set<int> selectedIds) async {
