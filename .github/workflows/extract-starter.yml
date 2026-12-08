@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   extract:
-    if: hashFiles('pakeeza-menu-maker-starter.zip') != ''
+    if: github.event.head_commit.message != 'Extract Flutter starter project into repository root'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
