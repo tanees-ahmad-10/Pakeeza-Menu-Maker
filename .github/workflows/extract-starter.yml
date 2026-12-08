@@ -21,6 +21,8 @@ jobs:
           unzip -o pakeeza-menu-maker-starter.zip -d /tmp/pakeeza-starter
           cp -a /tmp/pakeeza-starter/pakeeza-menu-maker/. .
           rm pakeeza-menu-maker-starter.zip
+          # The GitHub Actions token cannot push workflow files without the separate workflows permission.
+          rm -f .github/workflows/android-build.yml
       - name: Commit Flutter project
         run: |
           git config user.name "github-actions[bot]"
