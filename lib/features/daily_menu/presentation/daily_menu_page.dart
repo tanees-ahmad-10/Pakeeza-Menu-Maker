@@ -168,8 +168,8 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
   Future<void> _removeDish(int dishId) async {
     final db = ref.read(appDatabaseProvider);
     final matching = await (db.select(db.dailyMenuItems)..where((table) => table.menuId.equals(_menuId!))).get();
-    final item = matching.where((entry) => entry.dishId == dishId).firstOrNull;
-    if (item != null) await (db.delete(db.dailyMenuItems)..where((table) => table.id.equals(item.id))).go();
+    final matches = matching.where((entry) => entry.dishId == dishId).toList();
+    if (matches.isNotEmpty) await (db.delete(db.dailyMenuItems)..where((table) => table.id.equals(matches.first.id))).go();
   }
 
   Future<void> _selectAll(List<Dish> dishes, Set<int> selectedIds) async {
