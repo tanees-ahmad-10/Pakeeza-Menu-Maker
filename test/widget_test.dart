@@ -6,7 +6,7 @@ import 'package:pakeeza_menu_maker/core/database/app_database.dart';
 import 'package:pakeeza_menu_maker/core/providers/database_provider.dart';
 
 void main() {
-  testWidgets('dashboard renders the product name and offline status', (tester) async {
+  testWidgets('dashboard renders the product name and offline menu prompt', (tester) async {
     final database = AppDatabase.forTesting();
     await tester.pumpWidget(
       ProviderScope(
@@ -17,17 +17,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Menu Maker'), findsOneWidget);
-
-    // The privacy note is near the bottom of the dashboard's scrollable list.
-    await tester.scrollUntilVisible(
-      find.text('Your data stays on this device'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Your data stays on this device'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await database.close();
+    expect(find.text('Ready when you are.'), findsOneWidget);
+    expect(find.text('Create today’s menu'), findsOneWidget);
   });
 }
