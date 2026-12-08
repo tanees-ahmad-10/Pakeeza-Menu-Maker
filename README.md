@@ -1,36 +1,27 @@
 # Pakeeza Menu Maker 2.0
 
-Offline-first Flutter app for Pakistani restaurants, naan shops, tandoors and dhabas.
+An offline-first Flutter Android application for preparing daily restaurant menus and sharing formatted text through WhatsApp.
 
-## Product rules
-- One restaurant profile per installation.
-- All core data stays on the device in SQLite.
-- Prices use whole Pakistani Rupees (PKR).
-- Build a daily menu and share the prepared text through the Android share sheet / WhatsApp.
-- The user always chooses the recipient and sends the message.
-- No account, backend, cloud sync, online ordering or payment processing.
+## Product decisions
 
-## Development
-```bash
-flutter pub get
-dart run build_runner build --delete-conflicting-outputs
-flutter analyze
-flutter test
-flutter run
-```
+- Android-first Flutter application
+- One restaurant profile per installation
+- Fully local/offline data storage
+- WhatsApp text publishing (the user confirms and sends messages)
+- Pakistani Rupees (PKR), English and Urdu-ready data model
 
-## Android APK
-GitHub Actions workflow `.github/workflows/android-build.yml` builds a release APK and uploads it as the `pakeeza-menu-maker-release` artifact.
+## Getting started
 
-## Current implementation
-- Flutter app shell and bottom navigation.
-- Drift / SQLite local database schema.
-- Dish library: create, edit, search, categorize, archive and delete dishes.
-- Daily menu: select dishes, preserve price snapshots, add announcements and preview/share formatted text.
-- Restaurant profile: name, phone, WhatsApp number, address, menu heading and closing message.
-- Menu history with saved item/message snapshots.
+1. Install Flutter stable and Android Studio / Android SDK.
+2. Generate the Android platform folder once: `flutter create . --platforms=android --project-name pakeeza_menu_maker`.
+3. Run `flutter pub get`.
+4. Generate Drift database code: `dart run build_runner build --delete-conflicting-outputs`.
+5. Run `flutter run`.
 
-The app is being built incrementally. Backup/restore, templates, full Urdu localization/RTL, and legacy SharedPreferences migration remain planned work.
+## Architecture
 
+Feature-first structure with presentation, domain and data boundaries. Drift/SQLite is the local source of truth; Riverpod manages application state. No backend, account or internet connection is required for core features.
 
-Source extraction is automated by the repository workflow. The Android build workflow is installed separately after extraction.
+## Current milestone
+
+Milestone 1 establishes the Flutter app shell, navigation, theme, local database schema and Android APK CI workflow. Feature modules will be implemented incrementally.
