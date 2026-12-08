@@ -36,6 +36,21 @@ jobs:
       - name: Generate Android platform project
         run: flutter create . --platforms=android --project-name pakeeza_menu_maker
 
+      - name: Work around image_picker Android release-lint crash
+        run: |
+          cat >> android/build.gradle.kts <<'EOF'
+
+          // The image_picker_android release lint detector crashes in this Flutter/AGP toolchain.
+          // Keep compilation enabled; skip only this broken third-party lint analysis task.
+          subprojects {
+              tasks.configureEach {
+                  if (name == "lintVitalAnalyzeRelease" && project.name == "image_picker_android") {
+                      enabled = false
+                  }
+              }
+          }
+          EOF
+
       - name: Install dependencies
         run: flutter pub get
 
