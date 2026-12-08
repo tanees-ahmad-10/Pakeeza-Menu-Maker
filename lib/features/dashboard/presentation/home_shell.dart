@@ -17,7 +17,7 @@ class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
   static const _pages = <Widget>[
-    DashboardPage(),
+    DashboardPage(onNavigate: (index) => setState(() => _index = index)),
     DailyMenuPage(),
     DishesPage(),
     HistoryPage(),
