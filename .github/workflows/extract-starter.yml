@@ -1,8 +1,6 @@
-name: Extract Flutter starter
+name: Extract Flutter starter (manual recovery only)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
