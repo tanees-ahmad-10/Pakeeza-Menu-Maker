@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' show OrderingTerm;\nimport 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/providers/database_provider.dart';
