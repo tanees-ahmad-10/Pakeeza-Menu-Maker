@@ -1,11 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pakeeza_menu_maker/app/menu_maker_app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pakeeza_menu_maker/app/menu_maker_app.dart';
+import 'package:pakeeza_menu_maker/core/database/app_database.dart';
+import 'package:pakeeza_menu_maker/core/providers/database_provider.dart';
 
 void main() {
   testWidgets('dashboard renders the product name and offline status', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: PakeezaMenuMakerApp()));
+    final database = AppDatabase.forTesting();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [appDatabaseProvider.overrideWithValue(database)],
+      child: const PakeezaMenuMakerApp(),
+    ));
+    await tester.pumpAndSettle();
     expect(find.text('Menu Maker'), findsOneWidget);
-    expect(find.text('Works offline'), findsOneWidget);
+    expect(find.text('Your data stays on this device'), findsOneWidget);
+    await database.close();
   });
 }
