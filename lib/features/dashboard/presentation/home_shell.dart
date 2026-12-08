@@ -16,7 +16,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _pages = <Widget>[
+  late final _pages = <Widget>[
     DashboardPage(onNavigate: (index) => setState(() => _index = index)),
     DailyMenuPage(),
     DishesPage(),
