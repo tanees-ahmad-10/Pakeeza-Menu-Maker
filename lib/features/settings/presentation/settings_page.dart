@@ -1,20 +1,139 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class SettingsPage extends StatelessWidget {
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/database_provider.dart';
+
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const SizedBox(height: 12),
-          Text('Settings', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          const Text('This module is scheduled for the next implementation milestone.'),
-        ]),
-      ),
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _whatsapp = TextEditingController();
+  final _address = TextEditingController();
+  final _heading = TextEditingController(text: 'Today’s Menu');
+  final _closing = TextEditingController();
+  bool _loading = true;
+  int? _profileId;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final db = ref.read(appDatabaseProvider);
+    final profiles = await db.select(db.restaurantProfiles).get();
+    if (!mounted) return;
+    if (profiles.isNotEmpty) {
+      final profile = profiles.first;
+      _profileId = profile.id;
+      _name.text = profile.name;
+      _phone.text = profile.phone ?? '';
+      _whatsapp.text = profile.whatsappNumber ?? '';
+      _address.text = profile.address ?? '';
+      _heading.text = profile.defaultHeading;
+      _closing.text = profile.closingMessage ?? '';
+    }
+    setState(() => _loading = false);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _whatsapp.dispose();
+    _address.dispose();
+    _heading.dispose();
+    _closing.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Restaurant settings', style: TextStyle(fontWeight: FontWeight.w800))),
+    body: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(18)),
+                child: const Row(children: [
+                  Icon(Icons.storefront, size: 32),
+                  SizedBox(width: 14),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Your restaurant profile', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    SizedBox(height: 4),
+                    Text('These details can appear in your daily WhatsApp menu.'),
+                  ])),
+                ]),
+              ),
+              const SizedBox(height: 20),
+              TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Restaurant / shop name *', prefixIcon: Icon(Icons.store))),
+              const SizedBox(height: 12),
+              TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Contact number', prefixIcon: Icon(Icons.phone))),
+              const SizedBox(height: 12),
+              TextField(controller: _whatsapp, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp number', prefixIcon: Icon(Icons.chat))),
+              const SizedBox(height: 12),
+              TextField(controller: _address, decoration: const InputDecoration(labelText: 'Address (optional)', prefixIcon: Icon(Icons.location_on_outlined))),
+              const SizedBox(height: 12),
+              TextField(controller: _heading, decoration: const InputDecoration(labelText: 'Menu heading', prefixIcon: Icon(Icons.title))),
+              const SizedBox(height: 12),
+              TextField(controller: _closing, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Closing message (optional)', hintText: 'Thank you for your order')),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: _save,
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Save restaurant details'),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15)),
+              ),
+              const SizedBox(height: 26),
+              const ListTile(leading: Icon(Icons.wifi_off), title: Text('Offline by design', style: TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('Your restaurant profile, dishes and menus are stored locally on this device.')),
+              const ListTile(leading: Icon(Icons.currency_exchange), title: Text('Currency: Pakistani Rupee (PKR)'), subtitle: Text('Prices are entered as whole rupee amounts.')),
+            ],
+          ),
+  );
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter your restaurant name.')));
+      return;
+    }
+    final db = ref.read(appDatabaseProvider);
+    final name = _name.text.trim();
+    final heading = _heading.text.trim().isEmpty ? 'Today’s Menu' : _heading.text.trim();
+    final companion = RestaurantProfilesCompanion(
+      name: Value(name),
+      phone: Value(_phone.text.trim().isEmpty ? null : _phone.text.trim()),
+      whatsappNumber: Value(_whatsapp.text.trim().isEmpty ? null : _whatsapp.text.trim()),
+      address: Value(_address.text.trim().isEmpty ? null : _address.text.trim()),
+      defaultHeading: Value(heading),
+      closingMessage: Value(_closing.text.trim().isEmpty ? null : _closing.text.trim()),
+      updatedAt: Value(DateTime.now()),
     );
+    if (_profileId == null) {
+      _profileId = await db.into(db.restaurantProfiles).insert(RestaurantProfilesCompanion.insert(
+        name: name,
+        phone: Value(_phone.text.trim().isEmpty ? null : _phone.text.trim()),
+        whatsappNumber: Value(_whatsapp.text.trim().isEmpty ? null : _whatsapp.text.trim()),
+        address: Value(_address.text.trim().isEmpty ? null : _address.text.trim()),
+        defaultHeading: Value(heading),
+        closingMessage: Value(_closing.text.trim().isEmpty ? null : _closing.text.trim()),
+      ));
+    } else {
+      await (db.update(db.restaurantProfiles)..where((table) => table.id.equals(_profileId!))).write(companion);
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Restaurant details saved on this device.')));
+    }
   }
 }
