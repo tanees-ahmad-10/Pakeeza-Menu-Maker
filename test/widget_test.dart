@@ -14,6 +14,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Menu Maker'), findsOneWidget);
     expect(find.text('Your data stays on this device'), findsOneWidget);
-    await database.close();
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
