@@ -31,3 +31,6 @@ GitHub Actions workflow `.github/workflows/android-build.yml` builds a release A
 - Menu history with saved item/message snapshots.
 
 The app is being built incrementally. Backup/restore, templates, full Urdu localization/RTL, and legacy SharedPreferences migration remain planned work.
+
+
+Source extraction is automated by the repository workflow. The Android build workflow is installed separately after extraction.
