@@ -62,6 +62,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Align file_picker with Android API 36
+        run: python3 tool/patch_file_picker_compile_sdk.py
+
       - name: Generate Drift database code
         run: dart run build_runner build --delete-conflicting-outputs
 
