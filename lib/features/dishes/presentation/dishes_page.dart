@@ -208,7 +208,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
           width: 360,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             StreamBuilder<List<Category>>(
-              stream: db.select(db.categories).watch(),
+              stream: (db.select(db.categories)..where((t) => t.profileId.equals(ref.read(activeRestaurantProfileProvider) ?? -1))).watch(),
               builder: (context, snapshot) => ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 240),
                 child: ListView(
