@@ -1,4 +1,3 @@
-import 'dart:ui' as ui;
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,7 +103,6 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
                         value: isSelected,
                         onChanged: (value) => value == true ? _addDish(dish, selected.length) : _removeDish(dish.id),
                         title: Text(dish.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: dish.urduName == null || dish.urduName!.isEmpty ? null : Text(dish.urduName!, textDirection: ui.TextDirection.rtl),
                         secondary: Text('Rs ${dish.defaultPrice}', style: const TextStyle(fontWeight: FontWeight.w700)),
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
@@ -220,7 +218,12 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
     final contact = profile?.whatsappNumber?.isNotEmpty == true ? profile!.whatsappNumber : profile?.phone;
     if (contact?.isNotEmpty == true) {
       buffer.writeln();
-      buffer.writeln('Contact: $contact');
+      buffer.writeln('Order: $contact');
+    }
+    final secondaryContact = profile?.secondaryPhone;
+    if (secondaryContact?.isNotEmpty == true && secondaryContact != contact) {
+      if (contact?.isNotEmpty != true) buffer.writeln();
+      buffer.writeln('Order: $secondaryContact');
     }
     if (profile?.closingMessage?.isNotEmpty == true) {
       buffer.writeln();
