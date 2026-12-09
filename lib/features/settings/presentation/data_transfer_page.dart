@@ -4,12 +4,15 @@ import 'dart:io';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/database_provider.dart';
 
-class DataTransferPage extends StatefulWidget {
+class DataTransferPage extends ConsumerStatefulWidget {
   const DataTransferPage({super.key, required this.database});
 
   final AppDatabase database;
@@ -18,7 +21,7 @@ class DataTransferPage extends StatefulWidget {
   State<DataTransferPage> createState() => _DataTransferPageState();
 }
 
-class _DataTransferPageState extends State<DataTransferPage> {
+class _DataTransferPageState extends ConsumerState<DataTransferPage> {
   bool _working = false;
 
   static const _tables = <String>[
@@ -124,6 +127,26 @@ class _DataTransferPageState extends State<DataTransferPage> {
           }
         }
       });
+      final profiles = await widget.database.select(widget.database.restaurantProfiles).get();
+      if (profiles.isNotEmpty) {
+        final active = profiles.firstWhere(
+          (profile) => profile.isDefault,
+          orElse: () => profiles.first,
+        );
+        ref.read(activeRestaurantProfileProvider.notifier).state = active.id;
+      }
+      final identity = await (widget.database.select(widget.database.appSettings)
+        ..where((table) => table.key.equals('launcher_identity'))).getSingleOrNull();
+      if (identity != null) {
+        try {
+          await const MethodChannel('pakeeza/app_identity').invokeMethod<bool>(
+            'setLauncher',
+            {'alias': identity.value},
+          );
+        } catch (_) {
+          // The database restore remains successful even if launcher refresh is unavailable.
+        }
+      }
       if (mounted) _message('Backup imported successfully. Your device now contains the restored data.');
     } catch (error) {
       if (mounted) _message('Could not import backup: $error');
