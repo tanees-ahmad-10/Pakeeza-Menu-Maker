@@ -29,10 +29,11 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
     final db = ref.read(appDatabaseProvider);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final existing = await (db.select(db.dailyMenus)..where((table) => table.menuDate.equals(today))..limit(1)).get();
+    final profileId = ref.read(activeRestaurantProfileProvider) ?? -1;
+    final existing = await (db.select(db.dailyMenus)..where((table) => table.menuDate.equals(today) & table.profileId.equals(profileId))..limit(1)).get();
     final menuId = existing.isNotEmpty
         ? existing.first.id
-        : await db.into(db.dailyMenus).insert(DailyMenusCompanion.insert(menuDate: today));
+        : await db.into(db.dailyMenus).insert(DailyMenusCompanion.insert(menuDate: today, profileId: Value(profileId)));
     if (!mounted) return;
     setState(() {
       _menuId = menuId;
@@ -50,6 +51,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(appDatabaseProvider);
+    final profileId = ref.watch(activeRestaurantProfileProvider) ?? -1;
     if (_loading || _menuId == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -60,7 +62,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
         actions: [IconButton(tooltip: 'Reset selection', onPressed: _resetMenu, icon: const Icon(Icons.restart_alt))],
       ),
       body: StreamBuilder<List<Dish>>(
-        stream: (db.select(db.dishes)..where((table) => table.isActive.equals(true))..orderBy([(table) => OrderingTerm.asc(table.name)])).watch(),
+        stream: (db.select(db.dishes)..where((table) => table.isActive.equals(true) & table.profileId.equals(profileId))..orderBy([(table) => OrderingTerm.asc(table.name)])).watch(),
         builder: (context, dishSnapshot) {
           final dishes = dishSnapshot.data ?? const <Dish>[];
           return StreamBuilder<List<DailyMenuItem>>(
