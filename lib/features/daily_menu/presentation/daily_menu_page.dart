@@ -207,7 +207,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
   }
 
   Future<void> _editTodayPrice(DailyMenuItem item) async {
-    final controller = TextEditingController(text: item.priceSnapshot.toString());
+    final controller = TextEditingController(text: item.priceSnapshot > 0 ? item.priceSnapshot.toString() : '');
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
