@@ -260,8 +260,8 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select at least one dish first.')));
       return;
     }
-    final profiles = await db.select(db.restaurantProfiles).get();
-    final profile = profiles.isEmpty ? null : profiles.first;
+    final activeProfileId = ref.read(activeRestaurantProfileProvider);
+    final profile = activeProfileId == null ? null : await (db.select(db.restaurantProfiles)..where((table) => table.id.equals(activeProfileId))).getSingleOrNull();
     final heading = profile?.defaultHeading ?? 'Today’s Menu';
     final buffer = StringBuffer();
     if (profile?.name.isNotEmpty == true) buffer.writeln('*${profile!.name}*');
