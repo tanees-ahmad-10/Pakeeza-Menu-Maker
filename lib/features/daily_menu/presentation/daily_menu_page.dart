@@ -209,7 +209,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
     buffer.writeln(DateFormat('EEEE, d MMMM yyyy').format(DateTime.now()));
     buffer.writeln();
     for (final item in items.where((item) => item.isAvailable)) {
-      buffer.writeln('• ${item.nameSnapshot} — Rs ${item.priceSnapshot}');
+      buffer.writeln('⭐ ${item.nameSnapshot} — Rs ${item.priceSnapshot} ⭐');
     }
     if (_announcement.text.trim().isNotEmpty) {
       buffer.writeln();
