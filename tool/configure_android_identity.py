@@ -55,7 +55,13 @@ package = re.search(r'^package\s+([\w.]+)', main.read_text(), re.M).group(1)
 kotlin = f'''package {package}
 
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -65,28 +71,78 @@ class MainActivity : FlutterActivity() {{
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pakeeza/app_identity")
             .setMethodCallHandler {{ call, result ->
-                if (call.method != "setLauncher") {{
-                    result.notImplemented()
-                }} else {{
-                    val selected = call.argument<String>("alias") ?: "classic"
-                    val aliases = mapOf(
-                        "classic" to "{package}.MainActivityClassic",
-                        "minimal" to "{package}.MainActivityMinimal",
-                        "naan" to "{package}.MainActivityNaan"
-                    )
-                    if (selected !in aliases) {{
-                        result.error("invalid_alias", "Unknown launcher style", null)
-                    }} else {{
-                        aliases.forEach {{ (key, className) ->
-                            packageManager.setComponentEnabledSetting(
-                                ComponentName(packageName, className),
-                                if (key == selected) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                                PackageManager.DONT_KILL_APP
-                            )
+                when (call.method) {{
+                    "setLauncher" -> {{
+                        val selected = call.argument<String>("alias") ?: "classic"
+                        val aliases = mapOf(
+                            "classic" to "{package}.MainActivityClassic",
+                            "minimal" to "{package}.MainActivityMinimal",
+                            "naan" to "{package}.MainActivityNaan"
+                        )
+                        if (selected !in aliases) {{
+                            result.error("invalid_alias", "Unknown launcher style", null)
+                        }} else {{
+                            aliases.forEach {{ (key, className) ->
+                                packageManager.setComponentEnabledSetting(
+                                    ComponentName(packageName, className),
+                                    if (key == selected) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                    else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                    PackageManager.DONT_KILL_APP
+                                )
+                            }}
+                            result.success(true)
                         }}
-                        result.success(true)
                     }}
+                    "pinCustomShortcut" -> {{
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {{
+                            result.error("unsupported_android", "Custom shortcuts require Android 8.0 or newer.", null)
+                            return@setMethodCallHandler
+                        }}
+                        val label = call.argument<String>("name")?.trim()
+                        val bytes = call.argument<ByteArray>("imageBytes")
+                        if (label.isNullOrEmpty() || bytes == null || bytes.isEmpty()) {{
+                            result.error("invalid_shortcut", "A shortcut name and image are required.", null)
+                            return@setMethodCallHandler
+                        }}
+                        try {{
+                            val options = BitmapFactory.Options().apply {{ inJustDecodeBounds = true }}
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                            if (options.outWidth <= 0 || options.outHeight <= 0) {{
+                                result.error("invalid_image", "The selected file is not a supported image.", null)
+                                return@setMethodCallHandler
+                            }}
+                            var sampleSize = 1
+                            while (options.outWidth / sampleSize > 192 || options.outHeight / sampleSize > 192) {{
+                                sampleSize *= 2
+                            }}
+                            options.inJustDecodeBounds = false
+                            options.inSampleSize = sampleSize
+                            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                            if (bitmap == null) {{
+                                result.error("invalid_image", "Could not decode the selected image.", null)
+                                return@setMethodCallHandler
+                            }}
+                            val manager = getSystemService(ShortcutManager::class.java)
+                            if (!manager.isRequestPinShortcutSupported) {{
+                                result.error("pin_not_supported", "This launcher does not support pinned shortcuts.", null)
+                                return@setMethodCallHandler
+                            }}
+                            val intent = Intent(this, MainActivity::class.java).apply {{
+                                action = Intent.ACTION_MAIN
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                            }}
+                            val shortcut = ShortcutInfo.Builder(this, "pakeeza_custom_home_shortcut")
+                                .setShortLabel(label.take(25))
+                                .setLongLabel(label.take(40))
+                                .setIcon(Icon.createWithBitmap(bitmap))
+                                .setIntent(intent)
+                                .build()
+                            result.success(manager.requestPinShortcut(shortcut, null))
+                        }} catch (error: Exception) {{
+                            result.error("shortcut_failed", error.message ?: "Could not create shortcut.", null)
+                        }}
+                    }}
+                    else -> result.notImplemented()
                 }}
             }}
     }}
