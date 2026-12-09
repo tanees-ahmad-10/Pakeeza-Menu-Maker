@@ -67,6 +67,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int?>(activeRestaurantProfileProvider, (previous, next) {
+      if (next != null && previous != next) _load();
+    });
     final db = ref.watch(appDatabaseProvider);
     return Scaffold(
     appBar: AppBar(title: const Text('Restaurant settings', style: TextStyle(fontWeight: FontWeight.w800))),
