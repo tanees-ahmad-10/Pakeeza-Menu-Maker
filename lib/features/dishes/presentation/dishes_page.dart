@@ -1,4 +1,3 @@
-import 'dart:ui' as ui;
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,7 +73,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final all = snapshot.data!;
                 final dishes = all.where((dish) {
-                  final matchesSearch = dish.name.toLowerCase().contains(_search) || (dish.urduName ?? '').contains(_search);
+                  final matchesSearch = dish.name.toLowerCase().contains(_search);
                   final matchesCategory = _categoryFilter == null || dish.categoryId == _categoryFilter;
                   return matchesSearch && matchesCategory;
                 }).toList();
@@ -96,7 +95,6 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                       child: ListTile(
                         leading: CircleAvatar(child: Icon(_dishIcon(dish.iconIndex))),
                         title: Text(dish.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: dish.urduName == null || dish.urduName!.isEmpty ? null : Text(dish.urduName!, textDirection: ui.TextDirection.rtl),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                           Text('Rs ${dish.defaultPrice}', style: const TextStyle(fontWeight: FontWeight.w800)),
                           PopupMenuButton<String>(
@@ -129,7 +127,6 @@ class _DishesPageState extends ConsumerState<DishesPage> {
   Future<void> _editDish(BuildContext context, AppDatabase db, {Dish? dish}) async {
     final formKey = GlobalKey<FormState>();
     final name = TextEditingController(text: dish?.name ?? '');
-    final urdu = TextEditingController(text: dish?.urduName ?? '');
     final price = TextEditingController(text: dish?.defaultPrice.toString() ?? '');
     final categories = await db.select(db.categories).get();
     if (!context.mounted) return;
@@ -147,9 +144,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                 Text(dish == null ? 'Add a dish' : 'Edit dish', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 18),
-                TextFormField(controller: name, autofocus: true, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Dish name *', prefixIcon: Icon(Icons.restaurant)), validator: (value) => value == null || value.trim().isEmpty ? 'Enter a dish name' : null),
-                const SizedBox(height: 12),
-                TextFormField(controller: urdu, textDirection: ui.TextDirection.rtl, decoration: const InputDecoration(labelText: 'Urdu name (optional)', prefixIcon: Icon(Icons.translate))),
+                TextFormField(controller: name, autofocus: true, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dish name (English or Urdu) *', prefixIcon: Icon(Icons.restaurant), helperText: 'Enter the name in either language.'), validator: (value) => value == null || value.trim().isEmpty ? 'Enter a dish name' : null),
                 const SizedBox(height: 12),
                 TextFormField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Default price (PKR)', prefixText: 'Rs '), validator: (value) {
                   final parsed = int.tryParse(value ?? '');
@@ -173,14 +168,12 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                     if (dish == null) {
                       await db.into(db.dishes).insert(DishesCompanion.insert(
                         name: name.text.trim(),
-                        urduName: Value(urdu.text.trim().isEmpty ? null : urdu.text.trim()),
                         defaultPrice: Value(parsedPrice),
                         categoryId: Value(categoryId),
                       ));
                     } else {
                       await (db.update(db.dishes)..where((t) => t.id.equals(dish.id))).write(DishesCompanion(
                         name: Value(name.text.trim()),
-                        urduName: Value(urdu.text.trim().isEmpty ? null : urdu.text.trim()),
                         defaultPrice: Value(parsedPrice),
                         categoryId: Value(categoryId),
                         updatedAt: Value(DateTime.now()),
@@ -197,7 +190,6 @@ class _DishesPageState extends ConsumerState<DishesPage> {
       ),
     );
     name.dispose();
-    urdu.dispose();
     price.dispose();
     if (saved == true && mounted) {
       ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content: Text(dish == null ? 'Dish added' : 'Dish updated')));
