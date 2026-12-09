@@ -66,7 +66,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final db = ref.watch(appDatabaseProvider);
+    return Scaffold(
     appBar: AppBar(title: const Text('Restaurant settings', style: TextStyle(fontWeight: FontWeight.w800))),
     body: _loading
         ? const Center(child: CircularProgressIndicator())
@@ -194,7 +196,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               const ListTile(leading: Icon(Icons.currency_exchange), title: Text('Currency: Pakistani Rupee (PKR)'), subtitle: Text('Prices are entered as whole rupee amounts.')),
             ],
           ),
-  );
+    );
+  }
 
   Future<void> _switchProfile(int id) async {
     final db = ref.read(appDatabaseProvider);
