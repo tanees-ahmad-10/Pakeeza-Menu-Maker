@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +17,7 @@ class DataTransferPage extends ConsumerStatefulWidget {
   final AppDatabase database;
 
   @override
-  State<DataTransferPage> createState() => _DataTransferPageState();
+  ConsumerState<DataTransferPage> createState() => _DataTransferPageState();
 }
 
 class _DataTransferPageState extends ConsumerState<DataTransferPage> {
