@@ -35,7 +35,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final profiles = await db.select(db.restaurantProfiles).get();
     if (!mounted) return;
     if (profiles.isNotEmpty) {
-      final profile = profiles.first;
+      final activeId = ref.read(activeRestaurantProfileProvider);
+      final profile = profiles.firstWhere((item) => item.id == activeId, orElse: () => profiles.first);
       _profileId = profile.id;
       _name.text = profile.name;
       _phone.text = profile.phone ?? '';
@@ -81,6 +82,50 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ])),
                 ]),
               ),
+              const SizedBox(height: 16),
+              StreamBuilder<List<RestaurantProfile>>(
+                stream: db.select(db.restaurantProfiles).watch(),
+                builder: (context, snapshot) {
+                  final profiles = snapshot.data ?? const <RestaurantProfile>[];
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('Restaurant profiles', style: TextStyle(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 8),
+                        Row(children: [
+                          Expanded(
+                            child: DropdownButtonFormField<int>(
+                              value: _profileId,
+                              isExpanded: true,
+                              decoration: const InputDecoration(labelText: 'Active restaurant', prefixIcon: Icon(Icons.storefront)),
+                              items: profiles.map((profile) => DropdownMenuItem<int>(
+                                value: profile.id,
+                                child: Text(profile.name, overflow: TextOverflow.ellipsis),
+                              )).toList(),
+                              onChanged: (id) { if (id != null) _switchProfile(id); },
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Make default',
+                            onPressed: _profileId == null ? null : _makeDefault,
+                            icon: Icon(profiles.any((p) => p.id == _profileId && p.isDefault) ? Icons.star : Icons.star_border),
+                          ),
+                        ]),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _addProfile,
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add restaurant'),
+                          ),
+                        ),
+                        const Text('Each restaurant keeps its own dishes, categories and menu history.', style: TextStyle(fontSize: 12)),
+                      ]),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 20),
               TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Restaurant / shop name *', prefixIcon: Icon(Icons.store))),
               const SizedBox(height: 12),
@@ -120,6 +165,61 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
   );
+
+  Future<void> _switchProfile(int id) async {
+    final db = ref.read(appDatabaseProvider);
+    final profile = await (db.select(db.restaurantProfiles)..where((t) => t.id.equals(id))).getSingle();
+    ref.read(activeRestaurantProfileProvider.notifier).state = id;
+    _profileId = id;
+    _name.text = profile.name;
+    _phone.text = profile.phone ?? '';
+    _secondaryPhone.text = profile.secondaryPhone ?? '';
+    _whatsapp.text = profile.whatsappNumber ?? '';
+    _address.text = profile.address ?? '';
+    _heading.text = profile.defaultHeading;
+    _closing.text = profile.closingMessage ?? '';
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _addProfile() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add restaurant'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Restaurant name'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('Create')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    final db = ref.read(appDatabaseProvider);
+    final id = await db.into(db.restaurantProfiles).insert(RestaurantProfilesCompanion.insert(name: name));
+    await _switchProfile(id);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name profile created.')));
+  }
+
+  Future<void> _makeDefault() async {
+    if (_profileId == null) return;
+    final db = ref.read(appDatabaseProvider);
+    await db.transaction(() async {
+      await db.update(db.restaurantProfiles).write(const RestaurantProfilesCompanion(isDefault: Value(false)));
+      await (db.update(db.restaurantProfiles)..where((t) => t.id.equals(_profileId!)))
+          .write(const RestaurantProfilesCompanion(isDefault: Value(true)));
+    });
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Default restaurant updated.')));
+    }
+  }
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
