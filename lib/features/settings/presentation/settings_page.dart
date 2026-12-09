@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +28,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _closing = TextEditingController();
   bool _loading = true;
   int? _profileId;
-  String _launcherAlias = 'classic';
+  final _customShortcutName = TextEditingController(text: 'Pakeeza Menu');
+  Uint8List? _customIconBytes;
 
   @override
   void initState() {
@@ -35,8 +40,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _load() async {
     final db = ref.read(appDatabaseProvider);
     final profiles = await db.select(db.restaurantProfiles).get();
-    final identity = await (db.select(db.appSettings)..where((t) => t.key.equals('launcher_identity'))).getSingleOrNull();
-    _launcherAlias = identity?.value ?? 'classic';
+    final savedName = await (db.select(db.appSettings)..where((t) => t.key.equals('custom_shortcut_name'))).getSingleOrNull();
+    final savedIcon = await (db.select(db.appSettings)..where((t) => t.key.equals('custom_shortcut_icon'))).getSingleOrNull();
+    if (savedName != null) _customShortcutName.text = savedName.value;
+    if (savedIcon != null) {
+      try { _customIconBytes = base64Decode(savedIcon.value); } catch (_) { _customIconBytes = null; }
+    }
     if (!mounted) return;
     if (profiles.isNotEmpty) {
       final activeId = ref.read(activeRestaurantProfileProvider);
@@ -62,6 +71,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _address.dispose();
     _heading.dispose();
     _closing.dispose();
+    _customShortcutName.dispose();
     super.dispose();
   }
 
@@ -159,26 +169,62 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               const SizedBox(height: 18),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.app_settings_alt),
-                      title: Text('App name & icon', style: TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text('Choose the launcher name and icon shown on your Android home screen.'),
+                      title: Text('Custom app shortcut', style: TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('Choose your own name and image from this device.'),
                     ),
-                    DropdownButtonFormField<String>(
-                      value: _launcherAlias,
-                      decoration: const InputDecoration(labelText: 'Launcher appearance'),
-                      items: const [
-                        DropdownMenuItem(value: 'classic', child: Text('Pakeeza Menu Maker · Classic')),
-                        DropdownMenuItem(value: 'minimal', child: Text('Pakeeza Menu · Minimal')),
-                        DropdownMenuItem(value: 'naan', child: Text('Pakeeza Naan Shop · Naan icon')),
-                      ],
-                      onChanged: (value) { if (value != null) _setLauncherIdentity(value); },
+                    TextField(
+                      controller: _customShortcutName,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Home screen name',
+                        hintText: 'e.g. Pakeeza Naan Shop',
+                        prefixIcon: Icon(Icons.edit_outlined),
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    const Text('Android may take a moment to refresh the launcher icon. These are built-in name and icon combinations.', style: TextStyle(fontSize: 12)),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: _customIconBytes == null
+                            ? const Icon(Icons.add_photo_alternate_outlined, size: 34)
+                            : Image.memory(_customIconBytes!, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _pickCustomShortcutIcon,
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: Text(_customIconBytes == null ? 'Choose image' : 'Change image'),
+                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _pinCustomShortcut,
+                        icon: const Icon(Icons.add_to_home_screen),
+                        label: const Text('Add custom icon to home screen'),
+                        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Android creates a separate home-screen shortcut using your chosen image and name. Your original app icon remains available in the app drawer.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ]),
                 ),
               ),
@@ -257,27 +303,68 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
-  Future<void> _setLauncherIdentity(String alias) async {
+  Future<void> _pickCustomShortcutIcon() async {
     try {
-      await const MethodChannel('pakeeza/app_identity').invokeMethod<bool>(
-        'setLauncher',
-        {'alias': alias},
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        withData: true,
       );
+      if (result == null || result.files.isEmpty) return;
+      final bytes = result.files.single.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        throw const FormatException('The selected image could not be read.');
+      }
+      if (bytes.length > 5 * 1024 * 1024) {
+        throw const FormatException('Please choose an image smaller than 5 MB.');
+      }
+      if (mounted) setState(() => _customIconBytes = bytes);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not select image: $error')),
+      );
+    }
+  }
+
+  Future<void> _pinCustomShortcut() async {
+    final label = _customShortcutName.text.trim();
+    final bytes = _customIconBytes;
+    if (label.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a name for your home screen shortcut.')),
+      );
+      return;
+    }
+    if (bytes == null || bytes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose an image for your shortcut first.')),
+      );
+      return;
+    }
+    try {
+      final created = await const MethodChannel('pakeeza/app_identity').invokeMethod<bool>(
+        'pinCustomShortcut',
+        {'name': label, 'imageBytes': bytes},
+      );
+      if (created != true) {
+        throw PlatformException(code: 'shortcut_not_created', message: 'Your launcher did not accept the shortcut request.');
+      }
       final db = ref.read(appDatabaseProvider);
       await db.into(db.appSettings).insertOnConflictUpdate(
-        AppSettingsCompanion.insert(key: 'launcher_identity', value: alias),
+        AppSettingsCompanion.insert(key: 'custom_shortcut_name', value: label),
       );
-      if (mounted) setState(() => _launcherAlias = alias);
+      await db.into(db.appSettings).insertOnConflictUpdate(
+        AppSettingsCompanion.insert(key: 'custom_shortcut_icon', value: base64Encode(bytes)),
+      );
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Launcher name and icon updated. Your home screen may refresh shortly.')),
+        const SnackBar(content: Text('Android has received your custom shortcut request. Approve the pin prompt if it appears.')),
       );
     } on PlatformException catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not change launcher appearance: ${error.message ?? error.code}')),
+        SnackBar(content: Text('Could not add shortcut: ${error.message ?? error.code}')),
       );
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not change launcher appearance: $error')),
+        SnackBar(content: Text('Could not add shortcut: $error')),
       );
     }
   }
