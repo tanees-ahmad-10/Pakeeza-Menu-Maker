@@ -57,9 +57,9 @@ class MainActivity : FlutterActivity() {{
                 }} else {{
                     val selected = call.argument<String>("alias") ?: "classic"
                     val aliases = mapOf(
-                        "classic" to "$package.MainActivityClassic",
-                        "minimal" to "$package.MainActivityMinimal",
-                        "naan" to "$package.MainActivityNaan"
+                        "classic" to "{package}.MainActivityClassic",
+                        "minimal" to "{package}.MainActivityMinimal",
+                        "naan" to "{package}.MainActivityNaan"
                     )
                     if (selected !in aliases) {{
                         result.error("invalid_alias", "Unknown launcher style", null)
@@ -89,5 +89,6 @@ icons = {
     "ic_launcher_naan.xml": '<path fillColor="#8A4B2A" d="M0 0h48v48H0z"/><path fillColor="#FFE3A6" d="M24 8c-8 0-14 7-14 15 0 7 6 13 14 13s14-6 14-13C38 15 32 8 24 8zm-7 12a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm14 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM19 27h10v3H19z"/>',
 }
 for name, paths in icons.items():
+    paths = paths.replace('<path fillColor=', '<path android:fillColor=').replace(' d=', ' android:pathData=')
     (drawable / name).write_text(f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">{paths}</vector>')
 print("Configured three selectable Android launcher identities.")
