@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/database_provider.dart';
+import 'data_transfer_page.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -101,7 +102,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 label: const Text('Save restaurant details'),
                 style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15)),
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: 18),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.sync_alt),
+                  title: const Text('Backup & restore', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Transfer your restaurant data to another device or restore a backup.'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => DataTransferPage(database: ref.read(appDatabaseProvider)),
+                  )),
+                ),
+              ),
+              const SizedBox(height: 8),
               const ListTile(leading: Icon(Icons.wifi_off), title: Text('Offline by design', style: TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('Your restaurant profile, dishes and menus are stored locally on this device.')),
               const ListTile(leading: Icon(Icons.currency_exchange), title: Text('Currency: Pakistani Rupee (PKR)'), subtitle: Text('Prices are entered as whole rupee amounts.')),
             ],
