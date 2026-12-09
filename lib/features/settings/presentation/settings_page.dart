@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -23,6 +24,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _closing = TextEditingController();
   bool _loading = true;
   int? _profileId;
+  String _launcherAlias = 'classic';
 
   @override
   void initState() {
@@ -33,6 +35,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _load() async {
     final db = ref.read(appDatabaseProvider);
     final profiles = await db.select(db.restaurantProfiles).get();
+    final identity = await (db.select(db.appSettings)..where((t) => t.key.equals('launcher_identity'))).getSingleOrNull();
+    _launcherAlias = identity?.value ?? 'classic';
     if (!mounted) return;
     if (profiles.isNotEmpty) {
       final activeId = ref.read(activeRestaurantProfileProvider);
@@ -149,6 +153,32 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
               const SizedBox(height: 18),
               Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.app_settings_alt),
+                      title: Text('App name & icon', style: TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('Choose the launcher name and icon shown on your Android home screen.'),
+                    ),
+                    DropdownButtonFormField<String>(
+                      value: _launcherAlias,
+                      decoration: const InputDecoration(labelText: 'Launcher appearance'),
+                      items: const [
+                        DropdownMenuItem(value: 'classic', child: Text('Pakeeza Menu Maker · Classic')),
+                        DropdownMenuItem(value: 'minimal', child: Text('Pakeeza Menu · Minimal')),
+                        DropdownMenuItem(value: 'naan', child: Text('Pakeeza Naan Shop · Naan icon')),
+                      ],
+                      onChanged: (value) { if (value != null) _setLauncherIdentity(value); },
+                    ),
+                    const SizedBox(height: 6),
+                    const Text('Android may take a moment to refresh the launcher icon. These are built-in name and icon combinations.', style: TextStyle(fontSize: 12)),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Card(
                 child: ListTile(
                   leading: const Icon(Icons.sync_alt),
                   title: const Text('Backup & restore', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -218,6 +248,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (mounted) {
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Default restaurant updated.')));
+    }
+  }
+
+  Future<void> _setLauncherIdentity(String alias) async {
+    try {
+      await const MethodChannel('pakeeza/app_identity').invokeMethod<bool>(
+        'setLauncher',
+        {'alias': alias},
+      );
+      final db = ref.read(appDatabaseProvider);
+      await db.into(db.appSettings).insertOnConflictUpdate(
+        AppSettingsCompanion.insert(key: 'launcher_identity', value: alias),
+      );
+      if (mounted) setState(() => _launcherAlias = alias);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Launcher name and icon updated. Your home screen may refresh shortly.')),
+      );
+    } on PlatformException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not change launcher appearance: ${error.message ?? error.code}')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not change launcher appearance: $error')),
+      );
     }
   }
 
