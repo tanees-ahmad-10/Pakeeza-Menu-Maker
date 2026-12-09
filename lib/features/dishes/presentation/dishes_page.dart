@@ -19,6 +19,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
   @override
   Widget build(BuildContext context) {
     final db = ref.watch(appDatabaseProvider);
+    final profileId = ref.watch(activeRestaurantProfileProvider) ?? -1;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dish library', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -42,7 +43,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
             ),
           ),
           StreamBuilder<List<Category>>(
-            stream: db.select(db.categories).watch(),
+            stream: (db.select(db.categories)..where((t) => t.profileId.equals(profileId))).watch(),
             builder: (context, snapshot) {
               final categories = snapshot.data ?? const <Category>[];
               return SizedBox(
@@ -67,7 +68,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
           const SizedBox(height: 8),
           Expanded(
             child: StreamBuilder<List<Dish>>(
-              stream: (db.select(db.dishes)..where((t) => t.isActive.equals(true))..orderBy([(t) => OrderingTerm.asc(t.name)])).watch(),
+              stream: (db.select(db.dishes)..where((t) => t.isActive.equals(true) & t.profileId.equals(profileId))..orderBy([(t) => OrderingTerm.asc(t.name)])).watch(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) return _EmptyState(icon: Icons.error_outline, title: 'Could not load dishes', detail: '${snapshot.error}');
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -128,7 +129,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
     final formKey = GlobalKey<FormState>();
     final name = TextEditingController(text: dish?.name ?? '');
     final price = TextEditingController(text: dish?.defaultPrice.toString() ?? '');
-    final categories = await db.select(db.categories).get();
+    final categories = await (db.select(db.categories)..where((t) => t.profileId.equals(ref.read(activeRestaurantProfileProvider) ?? -1))).get();
     if (!context.mounted) return;
     int? categoryId = dish?.categoryId;
     final saved = await showModalBottomSheet<bool>(
@@ -169,6 +170,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                       await db.into(db.dishes).insert(DishesCompanion.insert(
                         name: name.text.trim(),
                         defaultPrice: Value(parsedPrice),
+                        profileId: Value(ref.read(activeRestaurantProfileProvider)),
                         categoryId: Value(categoryId),
                       ));
                     } else {
@@ -234,7 +236,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
           FilledButton(
             onPressed: () async {
               if (controller.text.trim().isNotEmpty) {
-                await db.into(db.categories).insert(CategoriesCompanion.insert(name: controller.text.trim()));
+                await db.into(db.categories).insert(CategoriesCompanion.insert(name: controller.text.trim(), profileId: Value(ref.read(activeRestaurantProfileProvider))));
                 controller.clear();
               }
             },
