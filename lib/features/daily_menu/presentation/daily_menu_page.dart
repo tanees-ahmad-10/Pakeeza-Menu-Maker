@@ -30,7 +30,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final profileId = ref.read(activeRestaurantProfileProvider) ?? -1;
-    final existing = await (db.select(db.dailyMenus)..where((table) => table.menuDate.equals(today) & table.profileId.equals(profileId))..limit(1)).get();
+    final existing = await (db.select(db.dailyMenus)..where((table) => table.menuDate.equals(today).and(table.profileId.equals(profileId)))..limit(1)).get();
     final menuId = existing.isNotEmpty
         ? existing.first.id
         : await db.into(db.dailyMenus).insert(DailyMenusCompanion.insert(menuDate: today, profileId: Value(profileId)));
@@ -68,7 +68,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
         actions: [IconButton(tooltip: 'Reset selection', onPressed: _resetMenu, icon: const Icon(Icons.restart_alt))],
       ),
       body: StreamBuilder<List<Dish>>(
-        stream: (db.select(db.dishes)..where((table) => table.isActive.equals(true) & table.profileId.equals(profileId))..orderBy([(table) => OrderingTerm.asc(table.name)])).watch(),
+        stream: (db.select(db.dishes)..where((table) => table.isActive.equals(true).and(table.profileId.equals(profileId)))..orderBy([(table) => OrderingTerm.asc(table.name)])).watch(),
         builder: (context, dishSnapshot) {
           final dishes = dishSnapshot.data ?? const <Dish>[];
           return StreamBuilder<List<DailyMenuItem>>(
