@@ -2,6 +2,19 @@ from pathlib import Path
 import re
 
 root = Path("android")
+app_gradle = root / "app/build.gradle.kts"
+if app_gradle.exists():
+    gradle_text = app_gradle.read_text()
+    gradle_text, replacements = re.subn(
+        r'compileSdk\\s*=\\s*[^\\n]+',
+        'compileSdk = 36',
+        gradle_text,
+        count=1,
+    )
+    if replacements == 0:
+        raise SystemExit("Could not set Android compileSdk to API 36")
+    app_gradle.write_text(gradle_text)
+
 manifest = root / "app/src/main/AndroidManifest.xml"
 if not manifest.exists():
     raise SystemExit("Generated AndroidManifest.xml was not found")
