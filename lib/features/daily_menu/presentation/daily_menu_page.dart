@@ -77,6 +77,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
               final selected = itemSnapshot.data ?? const <DailyMenuItem>[];
               final selectedIds = selected.map((item) => item.dishId).whereType<int>().toSet();
               final total = selected.where((item) => item.isAvailable).fold<int>(0, (sum, item) => sum + item.priceSnapshot);
+              final hasUnpricedItems = selected.any((item) => item.isAvailable && item.priceSnapshot <= 0);
               return ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
                 children: [
@@ -88,7 +89,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
                       const SizedBox(height: 8),
                       Text('${selected.length} items selected', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onPrimaryContainer)),
                       const SizedBox(height: 4),
-                      Text(total > 0 ? 'Menu value: Rs $total' : 'Menu value: Not set', style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer)),
+                      Text(total <= 0 ? 'Menu value: Not set' : hasUnpricedItems ? 'Menu value: Rs $total + unpriced items' : 'Menu value: Rs $total', style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer)),
                     ]),
                   ),
                   const SizedBox(height: 22),
