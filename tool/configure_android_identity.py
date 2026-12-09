@@ -7,11 +7,11 @@ if not manifest.exists():
     raise SystemExit("Generated AndroidManifest.xml was not found")
 
 text = manifest.read_text()
-pattern = re.compile(r'(<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)(.*?)(</activity>)', re.S)
+pattern = re.compile(r'(<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)(.*?)(</activity>)', re.S)
 match = pattern.search(text)
 if not match:
     raise SystemExit("MainActivity declaration was not found")
-body = re.sub(r'\\s*<intent-filter>.*?</intent-filter>', '', match.group(2), flags=re.S)
+body = re.sub(r'\s*<intent-filter>.*?</intent-filter>', '', match.group(2), flags=re.S)
 text = text[:match.start()] + match.group(1) + body + match.group(3) + text[match.end():]
 
 aliases = """
@@ -31,14 +31,14 @@ aliases = """
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity-alias>
 """
-text = text.replace("</application>", aliases + "\\n    </application>")
+text = text.replace("</application>", aliases + "\n    </application>")
 manifest.write_text(text)
 
 main_files = list((root / "app/src/main/kotlin").rglob("MainActivity.kt"))
 if not main_files:
     raise SystemExit("Generated MainActivity.kt was not found")
 main = main_files[0]
-package = re.search(r'^package\\s+([\\w.]+)', main.read_text(), re.M).group(1)
+package = re.search(r'^package\s+([\w.]+)', main.read_text(), re.M).group(1)
 kotlin = f'''package {package}
 
 import android.content.ComponentName
