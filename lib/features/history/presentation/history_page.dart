@@ -11,10 +11,11 @@ class HistoryPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final db = ref.watch(appDatabaseProvider);
+    final profileId = ref.watch(activeRestaurantProfileProvider) ?? -1;
     return Scaffold(
       appBar: AppBar(title: const Text('Menu history', style: TextStyle(fontWeight: FontWeight.w800))),
       body: StreamBuilder(
-        stream: (db.select(db.dailyMenus)..orderBy([(table) => OrderingTerm.desc(table.menuDate)])).watch(),
+        stream: (db.select(db.dailyMenus)..where((table) => table.profileId.equals(profileId))..orderBy([(table) => OrderingTerm.desc(table.menuDate)])).watch(),
         builder: (context, snapshot) {
           if (snapshot.hasError) return Center(child: Text('Could not load history: ${snapshot.error}'));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
