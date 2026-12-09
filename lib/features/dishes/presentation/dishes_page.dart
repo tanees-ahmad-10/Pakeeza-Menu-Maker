@@ -100,7 +100,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                         leading: CircleAvatar(child: Icon(_dishIcon(dish.iconIndex))),
                         title: Text(dish.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('Rs ${dish.defaultPrice}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(dish.defaultPrice > 0 ? 'Rs ${dish.defaultPrice}' : 'Price not set', style: const TextStyle(fontWeight: FontWeight.w700)),
                           PopupMenuButton<String>(
                             onSelected: (value) async {
                               if (value == 'edit') await _editDish(context, db, dish: dish);
@@ -150,8 +150,9 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                 const SizedBox(height: 18),
                 TextFormField(controller: name, autofocus: true, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dish name (English or Urdu) *', prefixIcon: Icon(Icons.restaurant), helperText: 'Enter the name in either language.'), validator: (value) => value == null || value.trim().isEmpty ? 'Enter a dish name' : null),
                 const SizedBox(height: 12),
-                TextFormField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Default price (PKR)', prefixText: 'Rs '), validator: (value) {
-                  final parsed = int.tryParse(value ?? '');
+                TextFormField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Default price (optional)', prefixText: 'Rs ', hintText: 'Leave blank if not set'), validator: (value) {
+                  if (value == null || value.trim().isEmpty) return null;
+                  final parsed = int.tryParse(value.trim());
                   return parsed == null || parsed < 0 ? 'Enter a valid whole-number price' : null;
                 }),
                 const SizedBox(height: 12),
@@ -168,7 +169,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
                 FilledButton(
                   onPressed: () async {
                     if (!formKey.currentState!.validate()) return;
-                    final parsedPrice = int.parse(price.text);
+                    final parsedPrice = int.tryParse(price.text.trim()) ?? 0;
                     if (dish == null) {
                       await db.into(db.dishes).insert(DishesCompanion.insert(
                         name: name.text.trim(),
