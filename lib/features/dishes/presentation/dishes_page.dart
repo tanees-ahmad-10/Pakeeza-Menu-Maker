@@ -131,7 +131,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
   Future<void> _editDish(BuildContext context, AppDatabase db, {Dish? dish}) async {
     final formKey = GlobalKey<FormState>();
     final name = TextEditingController(text: dish?.name ?? '');
-    final price = TextEditingController(text: dish?.defaultPrice.toString() ?? '');
+    final price = TextEditingController(text: dish != null && dish.defaultPrice > 0 ? dish.defaultPrice.toString() : '');
     final categories = await (db.select(db.categories)..where((t) => t.profileId.equals(ref.read(activeRestaurantProfileProvider) ?? -1))).get();
     if (!context.mounted) return;
     int? categoryId = dish?.categoryId;
