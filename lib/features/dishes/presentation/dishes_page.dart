@@ -18,6 +18,9 @@ class _DishesPageState extends ConsumerState<DishesPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int?>(activeRestaurantProfileProvider, (previous, next) {
+      if (previous != next) setState(() => _categoryFilter = null);
+    });
     final db = ref.watch(appDatabaseProvider);
     final profileId = ref.watch(activeRestaurantProfileProvider) ?? -1;
     return Scaffold(
