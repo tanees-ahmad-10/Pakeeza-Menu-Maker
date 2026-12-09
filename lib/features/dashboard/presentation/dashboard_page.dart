@@ -12,11 +12,12 @@ class DashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final db = ref.watch(appDatabaseProvider);
+    final profileId = ref.watch(activeRestaurantProfileProvider) ?? -1;
     final now = DateTime.now();
     final greeting = now.hour < 12 ? 'Good morning!' : now.hour < 17 ? 'Good afternoon!' : 'Good evening!';
     return SafeArea(
       child: StreamBuilder(
-        stream: db.select(db.dishes).watch(),
+        stream: (db.select(db.dishes)..where((dish) => dish.profileId.equals(profileId))).watch(),
         builder: (context, snapshot) {
           final count = snapshot.data?.where((dish) => dish.isActive).length ?? 0;
           return ListView(
