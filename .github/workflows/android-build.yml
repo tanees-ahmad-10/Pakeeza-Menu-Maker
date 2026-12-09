@@ -39,6 +39,11 @@ jobs:
       - name: Configure selectable Android launcher names and icons
         run: python3 tool/configure_android_identity.py
 
+      - name: Install Android API 36 platform
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
+
       - name: Work around image_picker Android release-lint crash
         run: |
           cat >> android/build.gradle.kts <<'EOF'
