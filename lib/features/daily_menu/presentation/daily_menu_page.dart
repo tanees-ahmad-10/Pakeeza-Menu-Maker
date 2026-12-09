@@ -50,6 +50,12 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int?>(activeRestaurantProfileProvider, (previous, next) {
+      if (next != null && previous != next && mounted) {
+        setState(() => _loading = true);
+        _loadOrCreateMenu();
+      }
+    });
     final db = ref.watch(appDatabaseProvider);
     final profileId = ref.watch(activeRestaurantProfileProvider) ?? -1;
     if (_loading || _menuId == null) {
