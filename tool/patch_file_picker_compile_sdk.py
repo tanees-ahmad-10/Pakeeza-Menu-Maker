@@ -3,11 +3,11 @@ import os
 import re
 
 pub_cache = Path(os.environ.get("PUB_CACHE", Path.home() / ".pub-cache"))
-matches = list(pub_cache.glob("hosted/pub.dev/file_picker-*/android/build.gradle*"))
+matches = list(pub_cache.glob("hosted/pub.dev/*/android/build.gradle*"))
 if not matches:
-    raise SystemExit("Could not locate the resolved file_picker Android Gradle file")
+    raise SystemExit("Could not locate resolved Flutter plugin Android Gradle files")
 
-patched = False
+patched = 0
 for path in matches:
     content = path.read_text()
     updated, count = re.subn(
@@ -18,9 +18,8 @@ for path in matches:
     )
     if count:
         path.write_text(updated)
-        patched = True
-        print(f"Set file_picker compile SDK to 36 in {path}")
-        break
+        patched += 1
+        print(f"Set plugin compile SDK to 36 in {path}")
 
-if not patched:
-    raise SystemExit("Could not find file_picker compileSdk declaration to update")
+if patched == 0:
+    raise SystemExit("Could not find plugin compileSdk declarations to update")
