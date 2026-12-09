@@ -88,7 +88,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
                       const SizedBox(height: 8),
                       Text('${selected.length} items selected', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onPrimaryContainer)),
                       const SizedBox(height: 4),
-                      Text('Menu value: Rs $total', style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer)),
+                      Text(total > 0 ? 'Menu value: Rs $total' : 'Menu value: Not set', style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer)),
                     ]),
                   ),
                   const SizedBox(height: 22),
@@ -111,7 +111,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
                         value: isSelected,
                         onChanged: (value) => value == true ? _addDish(dish, selected.length) : _removeDish(dish.id),
                         title: Text(dish.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        secondary: Text('Rs ${dish.defaultPrice}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        secondary: Text(dish.defaultPrice > 0 ? 'Rs ${dish.defaultPrice}' : 'No price', style: const TextStyle(fontWeight: FontWeight.w700)),
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
                     );
@@ -126,11 +126,11 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
                       margin: const EdgeInsets.only(bottom: 6),
                       child: ListTile(
                         title: Text(item.nameSnapshot, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: item.isTemporary ? const Text('Temporary price for today') : const Text('Default dish price'),
+                        subtitle: item.priceSnapshot <= 0 ? const Text('No price set') : item.isTemporary ? const Text('Temporary price for today') : const Text('Default dish price'),
                         trailing: TextButton.icon(
                           onPressed: () => _editTodayPrice(item),
                           icon: const Icon(Icons.edit_outlined, size: 17),
-                          label: Text('Rs ${item.priceSnapshot}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          label: Text(item.priceSnapshot > 0 ? 'Rs ${item.priceSnapshot}' : 'Set price', style: const TextStyle(fontWeight: FontWeight.w800)),
                         ),
                       ),
                     )),
@@ -218,9 +218,10 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
             controller: controller,
             autofocus: true,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Today’s price', prefixText: 'Rs '),
+            decoration: const InputDecoration(labelText: 'Today’s price (optional)', prefixText: 'Rs ', hintText: 'Leave blank if no price'),
             validator: (value) {
-              final price = int.tryParse(value ?? '');
+              if (value == null || value.trim().isEmpty) return null;
+              final price = int.tryParse(value.trim());
               return price == null || price < 0 ? 'Enter a valid whole-number price' : null;
             },
           ),
@@ -234,7 +235,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
       ),
     );
     if (saved == true) {
-      final price = int.parse(controller.text.trim());
+      final price = int.tryParse(controller.text.trim()) ?? 0;
       await (ref.read(appDatabaseProvider).update(ref.read(appDatabaseProvider).dailyMenuItems)
         ..where((table) => table.id.equals(item.id))).write(DailyMenuItemsCompanion(
           priceSnapshot: Value(price),
@@ -275,7 +276,7 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
     buffer.writeln(DateFormat('EEEE, d MMMM yyyy').format(DateTime.now()));
     buffer.writeln();
     for (final item in items.where((item) => item.isAvailable)) {
-      buffer.writeln('⭐ ${item.nameSnapshot} — Rs ${item.priceSnapshot} ⭐');
+      buffer.writeln(item.priceSnapshot > 0 ? '⭐ ${item.nameSnapshot} — Rs ${item.priceSnapshot} ⭐' : '⭐ ${item.nameSnapshot} ⭐');
     }
     if (_announcement.text.trim().isNotEmpty) {
       buffer.writeln();
