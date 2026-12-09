@@ -13,8 +13,9 @@ class SettingsPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
+  final _name = TextEditingController(text: 'Pakeeza Naan Shop');
+  final _phone = TextEditingController(text: '03339983617');
+  final _secondaryPhone = TextEditingController(text: '03016336852');
   final _whatsapp = TextEditingController();
   final _address = TextEditingController();
   final _heading = TextEditingController(text: 'Today’s Menu');
@@ -37,6 +38,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       _profileId = profile.id;
       _name.text = profile.name;
       _phone.text = profile.phone ?? '';
+      _secondaryPhone.text = profile.secondaryPhone ?? '';
       _whatsapp.text = profile.whatsappNumber ?? '';
       _address.text = profile.address ?? '';
       _heading.text = profile.defaultHeading;
@@ -49,6 +51,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _secondaryPhone.dispose();
     _whatsapp.dispose();
     _address.dispose();
     _heading.dispose();
@@ -80,7 +83,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               const SizedBox(height: 20),
               TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Restaurant / shop name *', prefixIcon: Icon(Icons.store))),
               const SizedBox(height: 12),
-              TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Contact number', prefixIcon: Icon(Icons.phone))),
+              TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Primary order number', prefixIcon: Icon(Icons.phone))),
+              const SizedBox(height: 12),
+              TextField(controller: _secondaryPhone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Secondary order number (optional)', prefixIcon: Icon(Icons.phone_android))),
               const SizedBox(height: 12),
               TextField(controller: _whatsapp, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp number', prefixIcon: Icon(Icons.chat))),
               const SizedBox(height: 12),
@@ -114,6 +119,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final companion = RestaurantProfilesCompanion(
       name: Value(name),
       phone: Value(_phone.text.trim().isEmpty ? null : _phone.text.trim()),
+      secondaryPhone: Value(_secondaryPhone.text.trim().isEmpty ? null : _secondaryPhone.text.trim()),
       whatsappNumber: Value(_whatsapp.text.trim().isEmpty ? null : _whatsapp.text.trim()),
       address: Value(_address.text.trim().isEmpty ? null : _address.text.trim()),
       defaultHeading: Value(heading),
@@ -124,6 +130,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       _profileId = await db.into(db.restaurantProfiles).insert(RestaurantProfilesCompanion.insert(
         name: name,
         phone: Value(_phone.text.trim().isEmpty ? null : _phone.text.trim()),
+        secondaryPhone: Value(_secondaryPhone.text.trim().isEmpty ? null : _secondaryPhone.text.trim()),
         whatsappNumber: Value(_whatsapp.text.trim().isEmpty ? null : _whatsapp.text.trim()),
         address: Value(_address.text.trim().isEmpty ? null : _address.text.trim()),
         defaultHeading: Value(heading),
