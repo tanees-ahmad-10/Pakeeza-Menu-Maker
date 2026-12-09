@@ -11,8 +11,8 @@ patched = False
 for path in matches:
     content = path.read_text()
     updated, count = re.subn(
-        r"(\\bcompileSdk(?:Version)?\\s*=?\\s*)(?:flutter\\.compileSdkVersion|\\d+)",
-        r"\\g<1>36",
+        r"(\bcompileSdk(?:Version)?\s*=?\s*)(?:flutter\.compileSdkVersion|\d+)",
+        r"\g<1>36",
         content,
         count=1,
     )
