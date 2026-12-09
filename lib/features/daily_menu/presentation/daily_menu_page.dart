@@ -108,6 +108,25 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
                       ),
                     );
                   }),
+                  if (selected.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    Text('Selected menu prices', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    Text('Tap a price to change it for today only. Your dish library default price will stay unchanged.', style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 8),
+                    ...selected.map((item) => Card(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      child: ListTile(
+                        title: Text(item.nameSnapshot, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: item.isTemporary ? const Text('Temporary price for today') : const Text('Default dish price'),
+                        trailing: TextButton.icon(
+                          onPressed: () => _editTodayPrice(item),
+                          icon: const Icon(Icons.edit_outlined, size: 17),
+                          label: Text('Rs ${item.priceSnapshot}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    )),
+                  ],
                   const SizedBox(height: 18),
                   Text('Announcement (optional)', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 10),
@@ -176,6 +195,45 @@ class _DailyMenuPageState extends ConsumerState<DailyMenuPage> {
     for (final dish in dishes) {
       if (!selectedIds.contains(dish.id)) await _addDish(dish, order++);
     }
+  }
+
+  Future<void> _editTodayPrice(DailyMenuItem item) async {
+    final controller = TextEditingController(text: item.priceSnapshot.toString());
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Change today’s price'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Today’s price', prefixText: 'Rs '),
+            validator: (value) {
+              final price = int.tryParse(value ?? '');
+              return price == null || price < 0 ? 'Enter a valid whole-number price' : null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
+          }, child: const Text('Save for today')),
+        ],
+      ),
+    );
+    if (saved == true) {
+      final price = int.parse(controller.text.trim());
+      await (ref.read(appDatabaseProvider).update(ref.read(appDatabaseProvider).dailyMenuItems)
+        ..where((table) => table.id.equals(item.id))).write(DailyMenuItemsCompanion(
+          priceSnapshot: Value(price),
+          isTemporary: const Value(true),
+        ));
+    }
+    controller.dispose();
   }
 
   Future<void> _resetMenu() async {
