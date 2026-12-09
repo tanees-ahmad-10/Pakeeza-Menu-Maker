@@ -71,7 +71,7 @@ class _DishesPageState extends ConsumerState<DishesPage> {
           const SizedBox(height: 8),
           Expanded(
             child: StreamBuilder<List<Dish>>(
-              stream: (db.select(db.dishes)..where((t) => t.isActive.equals(true) & t.profileId.equals(profileId))..orderBy([(t) => OrderingTerm.asc(t.name)])).watch(),
+              stream: (db.select(db.dishes)..where((t) => t.isActive.equals(true).and(t.profileId.equals(profileId)))..orderBy([(t) => OrderingTerm.asc(t.name)])).watch(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) return _EmptyState(icon: Icons.error_outline, title: 'Could not load dishes', detail: '${snapshot.error}');
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
